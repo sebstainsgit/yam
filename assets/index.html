@@ -1,0 +1,73 @@
+<html>
+    <body>
+        <h1 style="color:red">
+            Welcome to Yammy!
+        </h1>
+        <div>
+            Email: <input id="email_input" type="email">
+            Password: <input id="password_input" type="password">
+            <button type="button" id="login_button" onclick="logIn()">Log In</button>
+        </div>
+        <h2>Logged in as: <p id="user_id"></p></h2>
+        <div id="yam_list"></div>
+    </body>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        #yam_list {
+            display: flex;
+            flex-direction: column;
+            max-width: 1000px;
+        }
+
+        #yam_container {
+            border: solid;
+            border-color: red;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+    </style>
+
+    <script>
+        let auth_header = ""
+
+        fetch("http://localhost:8080/api/yams", {
+            method: 'GET',
+        })
+        .then(response => {
+            return response.json();
+        })
+        .then(JSON_yams => {
+            console.log(JSON_yams);
+            let yam_list = ""
+            JSON_yams.forEach(element => {
+                yam_list +=  `<div id="yam_container"><h2 id="author_id">${element.author_id} says: </h2>\n<p id="yam">${element.body}</p></div>\n`
+            });
+            document.body.querySelector("#yam_list").innerHTML = yam_list;
+        });
+
+        function logIn() {
+            const email = document.getElementById("email_input").value;
+            const password = document.getElementById("password_input").value;
+            console.log(email, password)
+            fetch("http://localhost:8080/api/login", {
+                method: "POST",
+                redirect: "follow",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    "email": email,
+                    "password": password
+                })
+            }).then(response => response.json()).then( (JSON_login_data) => {
+                auth_header = JSON_login_data.token;
+                console.log(JSON_login_data.id)
+                document.querySelector('#user_id').innerHTML = JSON_login_data.id
+                return
+            })
+        }
+
+    </script>
+</html>

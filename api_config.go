@@ -4,15 +4,21 @@ import (
 	"net/http"
 )
 
-type apiConfig struct {
+type stats struct {
 	fileserverHits int
-	jwtSecret      string
-	polkaApiKey    string
+	userTotal      int
+	yamTotal       int
+}
+
+type apiConfig struct {
+	stats       stats
+	jwtSecret   string
+	polkaApiKey string
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cfg.fileserverHits++
+		cfg.stats.fileserverHits++
 
 		next.ServeHTTP(w, r)
 	})

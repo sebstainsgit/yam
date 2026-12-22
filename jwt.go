@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -13,7 +14,7 @@ type jwtResponse struct {
 	Email         string `json:"email"`
 	Token         string `json:"token"`
 	Refresh_Token string `json:"refresh_token"`
-	Is_Chirpy_Red bool `json:"is_chirpy_red"`
+	Is_Yam_Preem  bool   `json:"is_yam_preem"`
 }
 
 type jwtOnlyToken struct {
@@ -60,21 +61,23 @@ func (apicfg *apiConfig) createJWTWithResponse(r user) (jwtResponse, error) {
 	DB, err := newDB(pathToDB)
 
 	if err != nil {
-		return jwtResponse{}, nil
+		return jwtResponse{}, err
 	}
 
 	dbRefrToken, err := DB.makeAndStoreRefreshToken(r.ID)
 
 	if err != nil {
-		return jwtResponse{}, nil
+		return jwtResponse{}, err
 	}
 
+	apicfg.stats.userTotal++
+	
 	return jwtResponse{
 		ID:            r.ID,
 		Email:         r.Email,
 		Token:         token,
 		Refresh_Token: dbRefrToken.Refresh_Token,
-		Is_Chirpy_Red: r.Is_Chirpy_Red,
+		Is_Yam_Preem:  r.Is_Yam_Preem,
 	}, nil
 }
 
@@ -85,7 +88,7 @@ func (apicfg *apiConfig) validateJWT(header string) (string, error) {
 	}
 
 	tokenString := header[7:]
-
+	fmt.Println("Parsed: ", tokenString)
 	token, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(token *jwt.Token) (interface{}, error) {
 		return []byte(apicfg.jwtSecret), nil
 	})

@@ -1,12 +1,12 @@
 # Chirpy API
 
-Chirpy is a basic API for managing user authentication, authorization, and posting/deleting "chirps" (short messages). It includes user management, token-based authentication, and chirp management, including the creation and deletion of chirps. Additionally, it supports metrics monitoring for administrators.
+Chirpy is a basic API for managing user authentication, authorization, and posting/deleting "Yam" (short messages). It includes user management, token-based authentication, and chirp management, including the creation and deletion of Yam. Additionally, it supports metrics monitoring for administrators.
 
 ## Features
 
 - **User Authentication**: Create and manage users.
 - **JWT-based Authorization**: Secure endpoints using JSON Web Tokens (JWT).
-- **Chirps Management**: Create, retrieve, and delete chirps.
+- **Yam Management**: Create, retrieve, and delete Yam.
 - **Admin Metrics**: View basic usage metrics like the number of visits.
 - **Health Checks**: Simple health check endpoint to verify the server is running.
 - **Database**: Stores data in a JSON-based local file (`database.json`).
@@ -49,14 +49,14 @@ Chirpy is a basic API for managing user authentication, authorization, and posti
 | POST   | `/api/users`       | Create a new user.                               |
 | PUT    | `/api/users`       | Update user information (requires a valid JWT).  |
 
-### Chirps Management
-
+### Yam Management
+use {"body": "yam text"}
 | Method  | Endpoint               | Description                                             |
 |---------|------------------------|---------------------------------------------------------|
-| POST    | `/api/chirps`           | Create a new chirp (max 140 characters).                |
-| GET     | `/api/chirps`           | Retrieve all chirps or filter by author using `?author_id`. |
-| GET     | `/api/chirps/{id}`      | Retrieve a single chirp by ID.                          |
-| DELETE  | `/api/chirps/{chirpID}` | Delete a chirp (only the author can delete).            |
+| POST    | `/api/yams`           | Create a new Yam (max 140 characters).                |
+| GET     | `/api/yams`           | Retrieve all Yams or filter by author using `?author_id`. |
+| GET     | `/api/yams/{id}`      | Retrieve a single yam by ID.                          |
+| DELETE  | `/api/yams/{chirpID}` | Delete a yam (only the author can delete).            |
 
 ### Admin Metrics
 

@@ -14,12 +14,27 @@ import (
 const metricsTemplate = `
 <html>
 	<body>
-    	<h1>Welcome, Chirpy Admin</h1>
-    	<p>Chirpy has been visited {{.}} times!</p>
+    	<h1 style="color:red">Welcome, Yam Admin</h1>
+    	<p>Yam has been visited {{.}} times!</p>
 	</body>
 </html>`
 
 const pathToDB = "./database.json"
+
+func cors(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		h(w, r)
+	}
+}
 
 func (apicfg *apiConfig) handleUpgradeWebhook(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -52,11 +67,11 @@ func (apicfg *apiConfig) handleUpgradeWebhook(w http.ResponseWriter, r *http.Req
 		respondWithError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	
+
 	respondWithJSON(w, http.StatusNoContent, "")
 }
 
-func (apicfg *apiConfig) handleDeleteChirp(w http.ResponseWriter, r *http.Request) {
+func (apicfg *apiConfig) handleDeleteYam(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		respondWithError(w, http.StatusMethodNotAllowed, "invalid request method")
 		return
@@ -83,9 +98,9 @@ func (apicfg *apiConfig) handleDeleteChirp(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	strID := r.PathValue("chirpID")
+	strID := r.PathValue("yamID")
 
-	chirpID, err := strconv.Atoi(strID)
+	yamID, err := strconv.Atoi(strID)
 
 	if err != nil {
 		log.Fatal(err)
@@ -105,19 +120,19 @@ func (apicfg *apiConfig) handleDeleteChirp(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	chirp, ok := dbstruct.Chirps[chirpID]
+	yam, ok := dbstruct.Yams[yamID]
 
 	if !ok {
-		respondWithError(w, http.StatusBadRequest, "chirp not found")
+		respondWithError(w, http.StatusBadRequest, "yam not found")
 		return
 	}
 
-	if chirp.Author_ID != userID {
-		respondWithError(w, http.StatusForbidden, "authorised user not author of chirp")
+	if yam.Author_ID != userID {
+		respondWithError(w, http.StatusForbidden, "authorised user not author of yam")
 		return
 	}
 
-	delete(dbstruct.Chirps, chirpID)
+	delete(dbstruct.Yams, yamID)
 
 	respondWithJSON(w, http.StatusNoContent, "")
 }
@@ -205,7 +220,7 @@ func (apicfg *apiConfig) handleVerifyJWT(w http.ResponseWriter, r *http.Request)
 	}
 
 	hdr := r.Header.Get("Authorization")
-	
+
 	if hdr == "" {
 		respondWithError(w, http.StatusUnauthorized, "header(s) not present")
 		return
@@ -289,7 +304,7 @@ func handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	DB, err := newDB(pathToDB)
 
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "error creating database")
+		respondWithError(w, http.StatusInternalServerError, "error creating database poop")
 		return
 	}
 
@@ -310,7 +325,7 @@ func handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	respondWithJSON(w, http.StatusCreated, createdUser.omitPassword())
 }
 
-func handleGetSingleChirp(w http.ResponseWriter, r *http.Request) {
+func handleGetSingleYam(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		respondWithError(w, http.StatusMethodNotAllowed, "invalid request method")
 		return
@@ -331,45 +346,44 @@ func handleGetSingleChirp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chirpArr, err := DB.getAllChirps()
+	yamArr, err := DB.getAllYams()
 
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "error getting chirps")
+		respondWithError(w, http.StatusInternalServerError, "error getting yams")
 		return
 	}
 
-	if id > len(chirpArr) || id < 1 {
+	if id > len(yamArr) || id < 1 {
 		respondWithError(w, http.StatusNotFound, "id not found")
 	} else {
-		respondWithJSON(w, http.StatusOK, chirpArr[id-1])
+		respondWithJSON(w, http.StatusOK, yamArr[id-1])
 	}
 
 }
 
-func handleGetChirps(w http.ResponseWriter, r *http.Request) {
+func handleGetYams(w http.ResponseWriter, r *http.Request) {
 	DB, err := newDB(pathToDB)
 
 	author_id := r.URL.Query().Get("author_id")
-	
+
 	sortType := r.URL.Query().Get("sort")
 
-	
 	if err != nil {
 		log.Fatal(err)
 		return
 	}
 
-	chirpArr, err := DB.getAllChirps()
+	yamArr, err := DB.getAllYams()
 
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "error getting chirps from database")
+		respondWithError(w, http.StatusInternalServerError, "error getting yams from database")
 		return
 	}
 
-	respondArr := []chirp{}
+	respondArr := []yam{}
 
 	if author_id != "" {
-		authorChirpArr := []chirp{}
+		authorYamArr := []yam{}
 		intAuthorID, err := strconv.Atoi(author_id)
 
 		if err != nil {
@@ -377,15 +391,14 @@ func handleGetChirps(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		for _, val := range chirpArr {
-			if val.Author_ID == intAuthorID{
-				authorChirpArr = append(authorChirpArr, val)
+		for _, val := range yamArr {
+			if val.Author_ID == intAuthorID {
+				authorYamArr = append(authorYamArr, val)
 			}
 		}
-		
-		respondArr = authorChirpArr
+		respondArr = authorYamArr
 	} else {
-		respondArr = chirpArr
+		respondArr = yamArr
 	}
 
 	if sortType == "desc" {
@@ -396,7 +409,7 @@ func handleGetChirps(w http.ResponseWriter, r *http.Request) {
 }
 
 // For Posts
-func (apicfg *apiConfig) handleCreateChirp(w http.ResponseWriter, r *http.Request) {
+func (apicfg *apiConfig) handleCreateYam(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		respondWithError(w, http.StatusMethodNotAllowed, "invalid request method")
 		return
@@ -428,30 +441,30 @@ func (apicfg *apiConfig) handleCreateChirp(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	newChirp, err := DB.createChirp(r.Body, userID)
+	newYam, err := DB.createYam(r.Body, userID)
 
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "error creating chirp")
+		respondWithError(w, http.StatusInternalServerError, "error creating yam")
 		return
 	}
 
-	if len(newChirp.Chirp) > 140 || len(newChirp.Chirp) == 0 {
+	if len(newYam.Yam) > 140 || len(newYam.Yam) == 0 {
 		respondWithError(w, http.StatusBadRequest, "invalid message length")
 		return
 	}
 
-	DB.appendDBChirp(newChirp)
+	DB.appendDBYam(newYam)
 
-	respondWithJSON(w, 201, newChirp)
+	respondWithJSON(w, 201, newYam)
 }
 
 func (cfg *apiConfig) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte(fmt.Sprintf("Hits: %d", cfg.fileserverHits)))
+	w.Write([]byte(fmt.Sprintf("Hits: %d", cfg.stats.fileserverHits)))
 }
 
 func (cfg *apiConfig) handleReset(w http.ResponseWriter, r *http.Request) {
-	cfg.fileserverHits = 0
+	cfg.stats = stats{}
 	w.WriteHeader(200)
 }
 
@@ -470,7 +483,7 @@ func (cfg *apiConfig) handleAdminMetrics(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "text/html")
 
-	if err := tmpl.Execute(w, cfg.fileserverHits); err != nil {
+	if err := tmpl.Execute(w, cfg.stats.fileserverHits); err != nil {
 		http.Error(w, "error executing template", http.StatusInternalServerError)
 		return
 	}
@@ -492,11 +505,9 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.Handle("/app/*", http.StripPrefix("/app/", apiCfg.middlewareMetricsInc(http.FileServer(http.Dir(".")))))
+	mux.Handle("/", apiCfg.middlewareMetricsInc(http.FileServer(http.Dir("./assets"))))
 
-	mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.Dir("./assets"))))
-
-	mux.HandleFunc("/admin/metrics", apiCfg.handleAdminMetrics)
+	mux.HandleFunc("/admin/metrics", cors(apiCfg.handleAdminMetrics))
 
 	mux.HandleFunc("/api/metrics", apiCfg.handleMetrics)
 
@@ -504,7 +515,7 @@ func main() {
 
 	mux.HandleFunc("/api/healthz", handleHealth)
 
-	mux.HandleFunc("/api/login", apiCfg.handleCreateJWT)
+	mux.HandleFunc("/api/login", cors(apiCfg.handleCreateJWT))
 
 	mux.HandleFunc("/api/refresh", apiCfg.handleVerifyAccessToken)
 
@@ -516,13 +527,13 @@ func main() {
 
 	mux.HandleFunc("/api/polka/webhooks", apiCfg.handleUpgradeWebhook)
 
-	mux.HandleFunc("/api/chirps", apiCfg.handleCreateChirp)
+	mux.HandleFunc("POST /api/yams", cors(apiCfg.handleCreateYam))
 
-	mux.HandleFunc("GET /api/chirps", handleGetChirps)
+	mux.HandleFunc("GET /api/yams", cors(handleGetYams))
 
-	mux.HandleFunc("/api/chirps/{id}", handleGetSingleChirp)
+	mux.HandleFunc("/api/yams/{id}", handleGetSingleYam)
 
-	mux.HandleFunc("DELETE /api/chirps/{chirpID}", apiCfg.handleDeleteChirp)
+	mux.HandleFunc("DELETE /api/yams/{yamID}", apiCfg.handleDeleteYam)
 
 	srv := &http.Server{
 		Addr:    ":8080",

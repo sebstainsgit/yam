@@ -18,7 +18,7 @@ type DB struct {
 }
 
 type DBStructure struct {
-	Chirps         map[int]chirp   `json:"chirps"`
+	Yams         map[int]yam   `json:"yams"`
 	Users          map[int]user    `json:"users"`
 	Refresh_Tokens []DB_Refr_Token `json:"refresh_tokens"`
 }
@@ -65,8 +65,8 @@ func (db *DB) loadDB() (DBStructure, error) {
 	err = json.Unmarshal(data, &dbstruct)
 
 	//If file empty
-	if dbstruct.Chirps == nil && dbstruct.Users == nil {
-		return DBStructure{Chirps: map[int]chirp{}, Users: map[int]user{}, Refresh_Tokens: []DB_Refr_Token{}}, nil
+	if dbstruct.Yams == nil && dbstruct.Users == nil {
+		return DBStructure{Yams: map[int]yam{}, Users: map[int]user{}, Refresh_Tokens: []DB_Refr_Token{}}, nil
 	}
 
 	if err != nil {
@@ -91,16 +91,16 @@ func (db *DB) writeDB(dbstruct DBStructure) error {
 	return nil
 }
 
-func (db *DB) getAllChirps() ([]chirp, error) {
-	chirpArr := []chirp{}
+func (db *DB) getAllYams() ([]yam, error) {
+	yamArr := []yam{}
 	dbstruct, err := db.loadDB()
 	if err != nil {
-		return []chirp{}, err
+		return []yam{}, err
 	}
-	for _, val := range dbstruct.Chirps {
-		chirpArr = append(chirpArr, val)
+	for _, val := range dbstruct.Yams {
+		yamArr = append(yamArr, val)
 	}
-	return chirpArr, nil
+	return yamArr, nil
 }
 
 func (db *DB) getAllRefreshTokens() ([]DB_Refr_Token, error) {
@@ -112,12 +112,12 @@ func (db *DB) getAllRefreshTokens() ([]DB_Refr_Token, error) {
 	return append(refrTokenArr, dbstruct.Refresh_Tokens...), nil
 }
 
-func (db *DB) newChirpID() (int, error) {
+func (db *DB) newYamID() (int, error) {
 	dbstruct, err := db.loadDB()
 	if err != nil {
 		return -1, nil
 	}
-	return len(dbstruct.Chirps) + 1, nil
+	return len(dbstruct.Yams) + 1, nil
 }
 
 func (db *DB) newUserID() (int, error) {
@@ -128,46 +128,46 @@ func (db *DB) newUserID() (int, error) {
 	return len(dbstruct.Users) + 1, nil
 }
 
-func (db *DB) createChirpStruct(data io.ReadCloser) (chirp, error) {
+func (db *DB) createYamStruct(data io.ReadCloser) (yam, error) {
 	dec := json.NewDecoder(data)
 
-	id, err := db.newChirpID()
+	id, err := db.newYamID()
 
 	if err != nil {
-		return chirp{}, err
+		return yam{}, err
 	}
 
-	newChirp := chirp{
+	newYam := yam{
 		ID: id,
 	}
 
-	err = dec.Decode(&newChirp)
+	err = dec.Decode(&newYam)
 
 	if err != nil {
-		return chirp{}, nil
+		return yam{}, nil
 	}
 
-	newChirp.filterForProfane()
+	newYam.filterForProfane()
 
-	return newChirp, nil
+	return newYam, nil
 }
 
-func (db *DB) createChirp(data io.ReadCloser, userID int) (chirp, error) {
-	newChirp, err := db.createChirpStruct(data)
+func (db *DB) createYam(data io.ReadCloser, userID int) (yam, error) {
+	newYam, err := db.createYamStruct(data)
 
 	if err != nil {
-		return chirp{}, err
+		return yam{}, err
 	}
 
-	newChirp.Author_ID = userID
+	newYam.Author_ID = userID
 
-	err = db.appendDBChirp(newChirp)
+	err = db.appendDBYam(newYam)
 
 	if err != nil {
-		return chirp{}, err
+		return yam{}, err
 	}
 
-	return newChirp, nil
+	return newYam, nil
 }
 
 func (db *DB) validatePotential(body io.ReadCloser) (user, error) {
@@ -237,7 +237,7 @@ func (db *DB) createUser(body io.ReadCloser) (user, error) {
 
 	finalUser := user{
 		ID:            id,
-		Is_Chirpy_Red: false,
+		Is_Yam_Preem: false,
 	}
 
 	dec := json.NewDecoder(body)
@@ -263,13 +263,13 @@ func (db *DB) createUser(body io.ReadCloser) (user, error) {
 	return finalUser, nil
 }
 
-func (db *DB) appendDBChirp(chirp chirp) error {
+func (db *DB) appendDBYam(yam yam) error {
 	dbStruct, err := db.loadDB()
 	if err != nil {
 		return err
 	}
 
-	dbStruct.Chirps[chirp.ID] = chirp
+	dbStruct.Yams[yam.ID] = yam
 
 	err = db.writeDB(dbStruct)
 	if err != nil {
@@ -337,7 +337,7 @@ func (db *DB) updateUser(updatedUser *user, userID int) (user, error) {
 		ID:       userID,
 		Email:    updatedUser.Email,
 		Password: updatedUser.Password,
-		Is_Chirpy_Red: updatedUser.Is_Chirpy_Red,
+		Is_Yam_Preem: updatedUser.Is_Yam_Preem,
 	}
 
 	dbstruct.Users[userID] = usrNotPtr
@@ -502,7 +502,7 @@ func (db *DB) upgradeUser(id int) error {
 	}
 
 	if dbUser, ok := dbstruct.Users[id]; ok{
-		dbUser.Is_Chirpy_Red = true
+		dbUser.Is_Yam_Preem = true
 
 		dbstruct.Users[id] = dbUser
 		

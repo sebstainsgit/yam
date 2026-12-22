@@ -1,4 +1,4 @@
-module example.com/SebstainOnGitHub/chirpy
+module yamlover.life/yam
 
 go 1.22.4
 
