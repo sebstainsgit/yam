@@ -1,4 +1,4 @@
-module yamlover.life/yam
+module github.com/sebstainsgit/yam
 
 go 1.22.4
 
