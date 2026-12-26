@@ -7,7 +7,8 @@ import (
 type yam struct {
 	ID        int    `json:"id"`
 	Author_ID int    `json:"author_id"`
-	Yam     string `json:"body"`
+	Username  string `json:"username"`
+	Yam       string `json:"body"`
 }
 
 func (yam *yam) filterForProfane() string {

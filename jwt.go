@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"strconv"
 	"time"
 
@@ -12,6 +11,7 @@ import (
 type jwtResponse struct {
 	ID            int    `json:"id"`
 	Email         string `json:"email"`
+	Username      string `json:"username"`
 	Token         string `json:"token"`
 	Refresh_Token string `json:"refresh_token"`
 	Is_Yam_Preem  bool   `json:"is_yam_preem"`
@@ -71,10 +71,11 @@ func (apicfg *apiConfig) createJWTWithResponse(r user) (jwtResponse, error) {
 	}
 
 	apicfg.stats.userTotal++
-	
+
 	return jwtResponse{
 		ID:            r.ID,
 		Email:         r.Email,
+		Username:      r.Username,
 		Token:         token,
 		Refresh_Token: dbRefrToken.Refresh_Token,
 		Is_Yam_Preem:  r.Is_Yam_Preem,
@@ -88,7 +89,7 @@ func (apicfg *apiConfig) validateJWT(header string) (string, error) {
 	}
 
 	tokenString := header[7:]
-	fmt.Println("Parsed: ", tokenString)
+
 	token, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(token *jwt.Token) (interface{}, error) {
 		return []byte(apicfg.jwtSecret), nil
 	})

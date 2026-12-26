@@ -384,6 +384,7 @@ func handleGetYams(w http.ResponseWriter, r *http.Request) {
 
 	if author_id != "" {
 		authorYamArr := []yam{}
+
 		intAuthorID, err := strconv.Atoi(author_id)
 
 		if err != nil {
@@ -404,8 +405,11 @@ func handleGetYams(w http.ResponseWriter, r *http.Request) {
 	if sortType == "desc" {
 		respondArr = reverseOrder(respondArr)
 	}
-
-	respondWithJSON(w, http.StatusOK, respondArr)
+	if len(respondArr) == 0 {
+		respondWithJSON(w, http.StatusNoContent, respondArr)
+	} else {
+		respondWithJSON(w, http.StatusOK, respondArr)
+	}
 }
 
 // For Posts
@@ -506,6 +510,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.Handle("/", apiCfg.middlewareMetricsInc(http.FileServer(http.Dir("./assets"))))
+	mux.Handle("/register", http.FileServer(http.Dir("./assets/register/")))
 
 	mux.HandleFunc("/admin/metrics", cors(apiCfg.handleAdminMetrics))
 

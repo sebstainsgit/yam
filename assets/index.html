@@ -3,70 +3,197 @@
         <h1 style="color:red">
             Welcome to Yammy!
         </h1>
-        <div>
-            Email: <input id="email_input" type="email">
-            Password: <input id="password_input" type="password">
-            <button type="button" id="login_button" onclick="logIn()">Log In</button>
+        <div id="upper_banner">
+            <div id="logged_in_as_container">
+                <h2 id="logged_in_as_text">Logged in as: </h2>
+                <p id="your_username"></p>
+            </div>
+            <div id="login_container">
+                Email: <input id="email_input" type="email">
+                Password: <input id="password_input" type="password">
+                <button type="button" id="login_button" onclick="logIn()">Log In</button>
+                OR
+                <button type="button" id="register_button" onclick="redirect()">Register!</button>
+            </div>
         </div>
-        <h2>Logged in as: <p id="user_id"></p></h2>
-        <div id="yam_list"></div>
+        <div id="yam_creation_and_deployment_container">
+            <h2 id="create_yam_text">Create a yam: <input id="yam_input" type="text"> <button id="yam_deploy" type="button" onclick="deployYam()">Depoly Yam!</button></h2>
+        </div>
+        <h2>Your Yams:</h2>
+        <div class="yam_list" id="your_yam_list"></div>
+        <h2>Public Yams:</h2>
+        <div class="yam_list" id="public_yam_list"></div>
     </body>
     <style>
         body {
             font-family: Arial, Helvetica, sans-serif;
         }
-        #yam_list {
+
+        #yam_input {
+            display: flex;
+            justify-content: right;
+            max-width: 1000px;
+        }
+
+        .yam_list {
             display: flex;
             flex-direction: column;
             max-width: 1000px;
         }
 
-        #yam_container {
+        #your_yam_list {
+            border: solid;
+            margin-top: 10px;
+            margin-bottom: 10px;
+            border-color: gray;
+        }
+
+        .yam_container {
             border: solid;
             border-color: red;
             margin-top: 5px;
             margin-bottom: 5px;
         }
+        
+        #upper_banner {
+            display: flex;
+            justify-content: right;
+
+        }
+
+        #login_container {
+            display: flex;
+            flex-direction: column;
+            justify-items: right;
+            max-width: 200px;
+        }
+
+        #logged_in_as_container{ 
+            margin-right: 100px;
+        }
+
     </style>
 
     <script>
         let auth_header = ""
+        let username = ""
+        let author_id = ""
+        let yam_list = []
 
-        fetch("http://localhost:8080/api/yams", {
-            method: 'GET',
-        })
-        .then(response => {
-            return response.json();
-        })
-        .then(JSON_yams => {
-            console.log(JSON_yams);
-            let yam_list = ""
-            JSON_yams.forEach(element => {
-                yam_list +=  `<div id="yam_container"><h2 id="author_id">${element.author_id} says: </h2>\n<p id="yam">${element.body}</p></div>\n`
+        refreshAllYams()
+
+        function refreshAllYams() {
+                fetch("http://localhost:8080/api/yams", {
+                method: 'GET',
+            })
+            .then(response => {
+                if (response.status == 204) {
+                    return []
+                }
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch public yams");
+                }
+
+                return response.json();
+            })
+            .then((JSON_yams) => {
+                if (JSON_yams.length == 0) {
+                    document.body.querySelector("#public_yam_list").innerHTML = "<b>No public yams detected! Deploy one now.</b>";
+                    document.body.querySelector("#your_yam_list").innerHTML = "<b>Couldn't find your yams! Deploy some now.</b>"
+                    return
+                } else {
+                    yam_list = JSON_yams
+                    let html_public_yam_list = ""
+                    let html_your_yam_list = ""
+                    JSON_yams.forEach(element => {
+                        console.log(element.username)
+                        html_public_yam_list +=  `<div class="yam_container" id="public_yam_container"><h2 id="username">${element.username} says: </h2>\n<p id="yam">${element.body}</p></div>\n`
+                        if (author_id !== "" && author_id === element.author_id) {
+                            console.log("found!")
+                            html_your_yam_list +=  `<div class="yam_container" id="your_yam_container"><h2 id="username">YOU said: </h2>\n<p style="display:inline">yam no: ${element.id} </p><p id="yam">${element.body}</p></div>\n`
+                        }
+                    });
+
+                    document.body.querySelector("#public_yam_list").innerHTML = html_public_yam_list;
+
+                    if (html_your_yam_list !== "") {
+                        document.body.querySelector("#your_yam_list").innerHTML = html_your_yam_list;
+                    } else {
+                        document.body.querySelector("#your_yam_list").innerHTML = "<b>Couldn't find your yams! Deploy some now.</b>"
+                    }
+                    return
+                }
+
             });
-            document.body.querySelector("#yam_list").innerHTML = yam_list;
-        });
+        }
+        
 
-        function logIn() {
+        async function logIn() {
             const email = document.getElementById("email_input").value;
             const password = document.getElementById("password_input").value;
-            console.log(email, password)
-            fetch("http://localhost:8080/api/login", {
-                method: "POST",
-                redirect: "follow",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    "email": email,
-                    "password": password
+
+            try {
+                const loginResponse = await fetch("http://localhost:8080/api/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+
+                if (!loginResponse.ok) {
+                    throw new Error("Login failed. Check your credentials.");
+                }
+
+                const JSON_login_data = await loginResponse.json();
+
+                auth_header = "Bearer " + JSON_login_data.token
+                username = JSON_login_data.username
+                document.querySelector("#your_username").innerHTML = username
+                //id in the login response is author_id
+                author_id = JSON_login_data.id
+                console.log(JSON_login_data)
+
+                refreshAllYams()
+
+            } catch (error) {
+                console.error("Error:", error);
+                alert(error.message);
+            }
+        }
+
+        async function deployYam() {
+            const yam_text = document.getElementById("yam_input").value
+            if (yam_text.length > 140 ) {
+                alert("yam has a MAXIMUM length of 140 characters, unable to deploy your yam of such size");
+            }
+            try {
+                const deployResponse = await fetch("http://localhost:8080/api/yams", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": auth_header
+                    },
+                    body: JSON.stringify({
+                        body: yam_text
+                    })
                 })
-            }).then(response => response.json()).then( (JSON_login_data) => {
-                auth_header = JSON_login_data.token;
-                console.log(JSON_login_data.id)
-                document.querySelector('#user_id').innerHTML = JSON_login_data.id
-                return
-            })
+                if (deployResponse.status == 201) {
+                    refreshAllYams()
+                } else {
+                    throw new Error("Failed to deploy your yam.");
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert(error.message);
+            }
+        }
+        function redirect() {
+            window.location.href = "/register/";
         }
 
     </script>

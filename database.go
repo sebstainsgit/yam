@@ -18,7 +18,7 @@ type DB struct {
 }
 
 type DBStructure struct {
-	Yams         map[int]yam   `json:"yams"`
+	Yams           map[int]yam     `json:"yams"`
 	Users          map[int]user    `json:"users"`
 	Refresh_Tokens []DB_Refr_Token `json:"refresh_tokens"`
 }
@@ -152,7 +152,7 @@ func (db *DB) createYamStruct(data io.ReadCloser) (yam, error) {
 	return newYam, nil
 }
 
-func (db *DB) createYam(data io.ReadCloser, userID int) (yam, error) {
+func (db *DB) createYam(data io.ReadCloser, userID   int) (yam, error) {
 	newYam, err := db.createYamStruct(data)
 
 	if err != nil {
@@ -160,6 +160,14 @@ func (db *DB) createYam(data io.ReadCloser, userID int) (yam, error) {
 	}
 
 	newYam.Author_ID = userID
+	
+	usrname, err := db.getUsernameByID(userID)
+
+	if err != nil {
+		return yam{}, err
+	}
+
+	newYam.Username = usrname
 
 	err = db.appendDBYam(newYam)
 
@@ -217,6 +225,8 @@ func (db *DB) createTempUser(body io.ReadCloser) (user, error) {
 
 	finalUser.Email = newUser.Email
 
+	finalUser.Username = newUser.Username
+
 	if err != nil {
 		return user{}, errors.New("error creating password")
 	}
@@ -236,7 +246,7 @@ func (db *DB) createUser(body io.ReadCloser) (user, error) {
 	}
 
 	finalUser := user{
-		ID:            id,
+		ID:           id,
 		Is_Yam_Preem: false,
 	}
 
@@ -246,6 +256,9 @@ func (db *DB) createUser(body io.ReadCloser) (user, error) {
 
 	if err != nil {
 		return user{}, err
+	}
+	if len(newUser.Password) == 0 || len(newUser.Username) == 0 || len(newUser.Email) == 0 {
+		return user{}, errors.New("cannot have empty fields")
 	}
 
 	finalUser.Password, err = bcrypt.GenerateFromPassword([]byte(newUser.Password), bcrypt.DefaultCost)
@@ -258,7 +271,12 @@ func (db *DB) createUser(body io.ReadCloser) (user, error) {
 		return user{}, errors.New("email already exists")
 	}
 
+	if _, exists := db.getByUsername(newUser.Username); exists {
+		return user{}, errors.New("username already taken, pick a new one!")
+	}
+
 	finalUser.Email = newUser.Email
+	finalUser.Username = newUser.Username
 
 	return finalUser, nil
 }
@@ -334,9 +352,10 @@ func (db *DB) updateUser(updatedUser *user, userID int) (user, error) {
 	}
 
 	usrNotPtr := user{
-		ID:       userID,
-		Email:    updatedUser.Email,
-		Password: updatedUser.Password,
+		ID:           userID,
+		Email:        updatedUser.Email,
+		Username:     updatedUser.Username,
+		Password:     updatedUser.Password,
 		Is_Yam_Preem: updatedUser.Is_Yam_Preem,
 	}
 
@@ -454,6 +473,14 @@ func (db *DB) getUsrByID(id int) (user, error) {
 	return usr, nil
 }
 
+func (db *DB) getUsernameByID(id int) (string, error) {
+	usr, err := db.getUsrByID(id)
+	if err != nil {
+		return "", err
+	}
+	return usr.Username, nil
+}
+
 func (db *DB) getRefrByToken(tokenstr string) (DB_Refr_Token, error) {
 	dbstruct, err := db.loadDB()
 	if err != nil {
@@ -494,18 +521,34 @@ func (db *DB) getByEmail(email string) (user, bool) {
 	return user{}, false
 }
 
+func (db *DB) getByUsername(username string) (user, bool) {
+	dbstruct, err := db.loadDB()
+
+	if err != nil {
+		return user{}, false
+	}
+
+	for _, val := range dbstruct.Users {
+		if val.Username == username {
+			return val, true
+		}
+	}
+
+	return user{}, false
+}
+
 func (db *DB) upgradeUser(id int) error {
 	dbstruct, err := db.loadDB()
-	
+
 	if err != nil {
 		return err
 	}
 
-	if dbUser, ok := dbstruct.Users[id]; ok{
+	if dbUser, ok := dbstruct.Users[id]; ok {
 		dbUser.Is_Yam_Preem = true
 
 		dbstruct.Users[id] = dbUser
-		
+
 		db.writeDB(dbstruct)
 		return nil
 	}

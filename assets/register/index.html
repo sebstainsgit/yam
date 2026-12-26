@@ -1,0 +1,43 @@
+    <body style="margin: auto">
+        <h1 style="color:red">
+            Welcome to Yammy!
+        </h1>
+        <div>
+            Username: <input id="username_input" type="text">
+            Email: <input id="email_input" type="email">
+            Password: <input id="password_input" type="password">
+            <button type="button" id="register_button" onclick="register()">Register!</button>
+        </div>
+        <script>
+        function register() {
+            const username = document.getElementById("username_input").value;
+            const email = document.getElementById("email_input").value;
+            const password = document.getElementById("password_input").value;
+
+            fetch("http://localhost:8080/api/users", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email: email,
+                    username: username,
+                    password: password
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Registration failed");
+                }
+                return response.json();
+            })
+            .then(JSON_login_data => {
+                window.location.href = "../index.html";
+            })
+            .catch(error => {
+                console.error(error);
+                alert("Registration failed!", error);
+            });
+        }
+        </script>
+    </body>
